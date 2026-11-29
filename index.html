@@ -8,14 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Newsreader:wght@500&display=swap" rel="stylesheet">
 <style>
-
   html, body {
     overflow-x: hidden;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
+    width: 100%;
   }
-  .apercu-texte, .menu-liste li .exemple { overflow-wrap: anywhere; }
-  
+
   :root {
     --bg: #f5f4ee; --ink: #141413; --muted: #6b6a63; --accent: #d97757;
     --card: #ffffff; --border: #e4e1d6; --hover: #f1efe6; --r: 14px;
@@ -31,7 +30,7 @@
     background: var(--accent); z-index: 30; transition: width 0.1s linear;
   }
 
-  .conteneur { max-width: 640px; margin: 0 auto; padding: 56px 20px 80px; }
+  .conteneur { max-width: 640px; width: 100%; margin: 0 auto; padding: 56px 20px 80px; }
 
   h1 {
     font-family: "Newsreader", Georgia, serif; font-weight: 500;
@@ -44,7 +43,7 @@
   }
 
   .etape {
-    margin-bottom: 24px;
+    margin-bottom: 24px; min-width: 0;
     transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
   }
   .etape.masquee { opacity: 0; transform: translateY(14px); pointer-events: none; }
@@ -63,7 +62,7 @@
   .saisie:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(217,119,87,0.15); }
 
   /* Menus stylisés */
-  .menu { position: relative; }
+  .menu { position: relative; min-width: 0; }
   .menu-bouton {
     width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
     padding: 14px 18px; font: inherit; font-size: 1rem; color: var(--ink);
@@ -90,15 +89,15 @@
   .menu-liste li {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     padding: 9px 12px; border-radius: 10px; cursor: pointer; transition: background 0.15s;
-    opacity: 0; transform: translateY(4px);
+    opacity: 0; transform: translateY(4px); min-width: 0;
   }
   .menu.ouvert .menu-liste li { opacity: 1; transform: none; transition: background 0.15s, opacity 0.3s var(--ease), transform 0.3s var(--ease); }
   .menu-liste li:hover { background: var(--hover); }
   .menu-liste li.actif { background: var(--ink); color: var(--bg); }
-  .menu-liste li .nom { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+  .menu-liste li .nom { font-size: 0.78rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
   .menu-liste li.actif .nom { color: #bdb9aa; }
   .menu-liste li .exemple {
-    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1rem;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1rem; min-width: 0;
   }
   .menu-liste::-webkit-scrollbar { width: 6px; }
   .menu-liste::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
@@ -107,11 +106,12 @@
   .apercu {
     min-height: 140px; display: flex; align-items: center; justify-content: center;
     padding: 36px 24px; background: var(--card); border: 1px solid var(--border);
-    border-radius: var(--r); overflow-x: auto;
+    border-radius: var(--r); overflow: hidden; max-width: 100%;
   }
   .apercu-texte {
     margin: 0; font-size: 1.4rem; line-height: 1.5; text-align: center;
-    white-space: pre-wrap; word-break: break-word; transition: opacity 0.2s;
+    white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%;
+    transition: opacity 0.2s;
   }
   .apercu-texte.change { opacity: 0; }
   .decor-barre { text-decoration: line-through; }
@@ -324,7 +324,6 @@
   const etapeOrnement = document.getElementById("etape-ornement");
 
   /* ---------- MENUS STYLISÉS ---------- */
-  // Exemple affiché dans chaque ligne du menu
   function exemplePolice(p) {
     return p.decor ? "Aa Bb" : appliquerPolice("Aa Bb", p);
   }
@@ -409,7 +408,6 @@
     return ornementer(appliquerPolice(texte, POLICES[etat.police]), ORNEMENTS[etat.ornement]);
   }
 
-  // Les étapes 2 et 3 n'apparaissent qu'une fois le texte saisi
   function majEtapes() {
     const present = texteSaisi().length > 0;
     etapePolice.classList.toggle("masquee", !present);
