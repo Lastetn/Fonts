@@ -1,10 +1,10 @@
-const CACHE = "police-v2";
+const CACHE = "police-v3";
 const FICHIERS = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "/Fonts/",
+  "/Fonts/index.html",
+  "/Fonts/manifest.json",
+  "/Fonts/icons/icon-192.png",
+  "/Fonts/icons/icon-512.png"
 ];
 
 self.addEventListener("install", (e) => {
@@ -31,6 +31,6 @@ self.addEventListener("fetch", (e) => {
       const copie = net.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copie));
       return net;
-    }).catch(() => caches.match("./index.html")))
+    }).catch(() => caches.match("/Fonts/index.html")))
   );
 });
