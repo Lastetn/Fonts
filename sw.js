@@ -1,4 +1,4 @@
-const CACHE = "police-v3";
+const CACHE = "police-v4";
 const FICHIERS = [
   "/Fonts/",
   "/Fonts/index.html",
