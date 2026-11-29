@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Changeur de police</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Newsreader:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4ee; --ink: #141413; --muted: #6b6a63; --accent: #d97757;
+    --card: #ffffff; --border: #e4e1d6; --hover: #f1efe6; --r: 14px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "DM Sans", system-ui, sans-serif; line-height: 1.5;
+  }
+  #progression {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0;
+    background: var(--accent); z-index: 30; transition: width 0.1s linear;
+  }
+
+  .conteneur { max-width: 640px; margin: 0 auto; padding: 56px 20px 80px; }
+
+  h1 {
+    font-family: "Newsreader", Georgia, serif; font-weight: 500;
+    font-size: clamp(2rem, 5vw, 2.8rem); text-align: center; margin: 0 0 6px;
+    animation: fondu 0.8s var(--ease) both;
+  }
+  .intro {
+    text-align: center; color: var(--muted); margin: 0 0 36px;
+    animation: fondu 0.8s 0.1s var(--ease) both;
+  }
+
+  .etape {
+    margin-bottom: 24px;
+    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+  }
+  .etape.masquee { opacity: 0; transform: translateY(14px); pointer-events: none; }
+  .etape label {
+    display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); font-weight: 500; margin-bottom: 8px;
+  }
+
+  /* Texte */
+  .saisie {
+    width: 100%; min-height: 120px; padding: 18px 20px; font: inherit; font-size: 1.1rem;
+    color: var(--ink); background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--r); resize: vertical; outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .saisie:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(217,119,87,0.15); }
+
+  /* Menus stylisés */
+  .menu { position: relative; }
+  .menu-bouton {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 18px; font: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--r);
+    cursor: pointer; text-align: left; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .menu-bouton:hover { border-color: #d6d2c4; }
+  .menu.ouvert .menu-bouton { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(217,119,87,0.15); }
+  .fleche {
+    width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.3s var(--ease); flex-shrink: 0;
+  }
+  .menu.ouvert .fleche { transform: rotate(225deg) translate(-2px, -2px); }
+
+  .menu-liste {
+    position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0;
+    max-height: 340px; overflow-y: auto; margin: 0; padding: 6px; list-style: none;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--r);
+    box-shadow: 0 18px 40px rgba(20,20,19,0.12);
+    opacity: 0; transform: translateY(-8px) scale(0.98); transform-origin: top center;
+    pointer-events: none; transition: opacity 0.2s, transform 0.3s var(--ease);
+  }
+  .menu.ouvert .menu-liste { opacity: 1; transform: none; pointer-events: auto; }
+  .menu-liste li {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 9px 12px; border-radius: 10px; cursor: pointer; transition: background 0.15s;
+    opacity: 0; transform: translateY(4px);
+  }
+  .menu.ouvert .menu-liste li { opacity: 1; transform: none; transition: background 0.15s, opacity 0.3s var(--ease), transform 0.3s var(--ease); }
+  .menu-liste li:hover { background: var(--hover); }
+  .menu-liste li.actif { background: var(--ink); color: var(--bg); }
+  .menu-liste li .nom { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+  .menu-liste li.actif .nom { color: #bdb9aa; }
+  .menu-liste li .exemple {
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1rem;
+  }
+  .menu-liste::-webkit-scrollbar { width: 6px; }
+  .menu-liste::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+  /* Aperçu */
+  .apercu {
+    min-height: 140px; display: flex; align-items: center; justify-content: center;
+    padding: 36px 24px; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--r); overflow-x: auto;
+  }
+  .apercu-texte {
+    margin: 0; font-size: 1.4rem; line-height: 1.5; text-align: center;
+    white-space: pre-wrap; word-break: break-word; transition: opacity 0.2s;
+  }
+  .apercu-texte.change { opacity: 0; }
+  .decor-barre { text-decoration: line-through; }
+  .decor-souligne { text-decoration: underline; text-underline-offset: 4px; }
+
+  .actions { display: flex; justify-content: center; margin-top: 14px; }
+  .bouton {
+    font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--ink); background: transparent;
+    border: 1px solid var(--border); border-radius: 999px; padding: 8px 18px; cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+  }
+  .bouton:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .bouton:active { transform: scale(0.96); }
+  .bouton.copie { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .bouton:disabled { opacity: 0.4; pointer-events: none; }
+
+  @keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d97757">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Police">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+<div id="progression"></div>
+
+<div class="conteneur">
+  <header>
+    <h1>Changeur de police</h1>
+    <p class="intro">Écris ton texte, puis choisis le style et l'ornement.</p>
+  </header>
+
+  <div class="etape">
+    <label for="saisie">1. Ton texte</label>
+    <textarea id="saisie" class="saisie" placeholder="Écris ici..."></textarea>
+  </div>
+
+  <div id="etape-police" class="etape masquee">
+    <label>2. Police</label>
+    <div id="menu-police" class="menu">
+      <button class="menu-bouton" type="button">
+        <span class="libelle"></span><span class="fleche"></span>
+      </button>
+      <ul class="menu-liste"></ul>
+    </div>
+  </div>
+
+  <div id="etape-ornement" class="etape masquee">
+    <label>3. Ornement</label>
+    <div id="menu-ornement" class="menu">
+      <button class="menu-bouton" type="button">
+        <span class="libelle"></span><span class="fleche"></span>
+      </button>
+      <ul class="menu-liste"></ul>
+    </div>
+  </div>
+
+  <div class="apercu-bloc">
+    <div class="apercu">
+      <div id="apercu-texte" class="apercu-texte"></div>
+    </div>
+    <div class="actions">
+      <button id="copier" class="bouton" type="button" disabled>Copier le texte</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ---------- POLICES ---------- */
+  const ALPHA = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const DIGITS = "0123456789";
+  const cp = (x) => String.fromCodePoint(x);
+
+  function bloc(maj, min, chiffres = null, ex = {}) {
+    const m = {};
+    for (let i = 0; i < 26; i++) {
+      m[ALPHA[i]] = cp(min + i);
+      m[ALPHA[26 + i]] = cp(maj + i);
+    }
+    if (chiffres !== null) for (let i = 0; i < 10; i++) m[DIGITS[i]] = cp(chiffres + i);
+    return { map: { ...m, ...ex } };
+  }
+
+  function depuisChaine(chaine, majuscules = true) {
+    const sym = [...chaine];
+    const m = {};
+    for (let i = 0; i < 26; i++) {
+      if (sym[i]) m[ALPHA[i]] = sym[i];
+      if (majuscules && sym[i]) m[ALPHA[26 + i]] = sym[i];
+    }
+    return { map: m };
+  }
+
+  const cerclesChiffres = { "0": "⓪" };
+  [..."123456789"].forEach((d, i) => cerclesChiffres[d] = cp(0x2460 + i));
+
+  const POLICES = [
+    { nom: "Aucune",               aucune: true },
+    { nom: "Gras",                 ...bloc(0x1D400, 0x1D41A, 0x1D7CE) },
+    { nom: "Italique",             ...bloc(0x1D434, 0x1D44E, null, { h: "ℎ" }) },
+    { nom: "Gras italique",        ...bloc(0x1D468, 0x1D482) },
+    { nom: "Script",               ...bloc(0x1D49C, 0x1D4B6, null, { B: "ℬ", E: "ℰ", F: "ℱ", H: "ℋ", I: "ℐ", L: "ℒ", M: "ℳ", R: "ℛ", e: "ℯ", g: "ℊ", o: "ℴ" }) },
+    { nom: "Script gras",          ...bloc(0x1D4D0, 0x1D4EA) },
+    { nom: "Gothique",             ...bloc(0x1D504, 0x1D51E, null, { C: "ℭ", H: "ℌ", I: "ℑ", R: "ℜ", Z: "ℨ" }) },
+    { nom: "Gothique gras",        ...bloc(0x1D56C, 0x1D586) },
+    { nom: "Ajouré",               ...bloc(0x1D538, 0x1D552, 0x1D7D8, { C: "ℂ", H: "ℍ", N: "ℕ", P: "ℙ", Q: "ℚ", R: "ℝ", Z: "ℤ" }) },
+    { nom: "Sans-serif",           ...bloc(0x1D5A0, 0x1D5BA, 0x1D7E2) },
+    { nom: "Sans-serif gras",      ...bloc(0x1D5D4, 0x1D5EE, 0x1D7EC) },
+    { nom: "Sans-serif italique",  ...bloc(0x1D608, 0x1D622) },
+    { nom: "Sans gras italique",   ...bloc(0x1D63C, 0x1D656) },
+    { nom: "Machine à écrire",     ...bloc(0x1D670, 0x1D68A, 0x1D7F6) },
+    { nom: "Pleine chasse",        ...bloc(0xFF21, 0xFF41, 0xFF10) },
+    { nom: "Cercle",               ...bloc(0x24B6, 0x24D0, null, cerclesChiffres) },
+    { nom: "Cercle plein",         ...bloc(0x1F150, 0x1F150) },
+    { nom: "Carré",                ...bloc(0x1F130, 0x1F130) },
+    { nom: "Carré plein",          ...bloc(0x1F170, 0x1F170) },
+    { nom: "Petites capitales",    ...depuisChaine("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ") },
+    { nom: "Exposant",             ...depuisChaine("ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ") },
+    { nom: "Indice",               ...depuisChaine("ₐbcdₑfgₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥwₓyz") },
+    { nom: "Grec",                 ...depuisChaine("αβcδεφγηιjκlμνοπqρστυvωχψz") },
+    { nom: "Renversé",             flip: true, ...depuisChaine("ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz", false) },
+    { nom: "Barré",                combine: "\u0336", decor: "decor-barre" },
+    { nom: "Souligné",             combine: "\u0332", decor: "decor-souligne" },
+    { nom: "Espacé",               fn: t => [...t].join(" ") },
+    { nom: "Majuscules",           fn: t => t.toUpperCase() },
+    { nom: "Alterné",              fn: t => [...t].map((c, i) => i % 2 ? c.toUpperCase() : c.toLowerCase()).join("") },
+    { nom: "Entre-points",         fn: t => [...t].join("·") },
+    { nom: "Mots renversés",       fn: t => t.split(" ").reverse().join(" ") },
+  ];
+
+  function appliquerPolice(texte, p) {
+    if (p.aucune) return texte;
+    if (p.fn) return p.fn(texte);
+    if (p.combine) return [...texte].map(c => c === " " ? c : c + p.combine).join("");
+    if (p.flip) return [...texte].map(c => p.map[c] ?? c).reverse().join("");
+    return [...texte].map(c => p.map[c] ?? c).join("");
+  }
+
+  /* ---------- ORNEMENTS ---------- */
+  const ORNEMENTS = [
+    { nom: "Aucun",            ouvre: "", ferme: "" },
+    { nom: "Cœurs",            ouvre: "♥♡♡ ", ferme: " ♡♡♥" },
+    { nom: "Étoiles",          ouvre: "★☆☆ ", ferme: " ☆☆★" },
+    { nom: "Losanges",         ouvre: "◆◇◇ ", ferme: " ◇◇◆" },
+    { nom: "Fleurs",           ouvre: "✿ ", ferme: " ✿" },
+    { nom: "Vagues",           ouvre: "∿∿ ", ferme: " ∿∿" },
+    { nom: "Ornement",         ouvre: "˜”*°• ", ferme: " •°*”˜" },
+    { nom: "Guillemets",       ouvre: "« ", ferme: " »" },
+    { nom: "Doubles chevrons", ouvre: "»» ", ferme: " ««" },
+    { nom: "Crochets",         ouvre: "⟦ ", ferme: " ⟧" },
+    { nom: "Étincelles",       ouvre: "✧･ﾟ: ", ferme: " :ﾟ･✧" },
+    { nom: "Flèches",          ouvre: "➤ ", ferme: "" },
+    { nom: "Croix",            ouvre: "✚ ", ferme: " ✚" },
+    { nom: "Diamants",         ouvre: "◈ ", ferme: " ◈" },
+    { nom: "Cercles",          ouvre: "◉ ", ferme: " ◉" },
+    { nom: "Triangles",        ouvre: "▶ ", ferme: " ◀" },
+    { nom: "Papillon",         ouvre: "୨୧ ", ferme: " ୨୧" },
+    { nom: "Scintillant",      ouvre: "✨ ", ferme: " ✨" },
+    { nom: "Lune",             ouvre: "☾ ", ferme: " ☽" },
+    { nom: "Soleil",           ouvre: "☀ ", ferme: " ☀" },
+    { nom: "Cœur plein",       ouvre: "❤ ", ferme: " ❤" },
+    { nom: "Musique",          ouvre: "♪♫ ", ferme: " ♫♪" },
+    { nom: "Note",             ouvre: "♬ ", ferme: " ♬" },
+    { nom: "Nuage",            ouvre: "☁ ", ferme: " ☁" },
+    { nom: "Feu",              ouvre: "🔥 ", ferme: " 🔥" },
+    { nom: "Fleur",            ouvre: "❀ ", ferme: " ❀" },
+    { nom: "Pétales",          ouvre: "❁✿ ", ferme: " ✿❁" },
+    { nom: "Tildes",           ouvre: "~ ", ferme: " ~" },
+    { nom: "Double tilde",     ouvre: "~~ ", ferme: " ~~" },
+    { nom: "Chevrons",         ouvre: "‹‹ ", ferme: " ››" },
+    { nom: "Points",           ouvre: "• ", ferme: " •" },
+    { nom: "Étoile filante",   ouvre: "✶✦ ", ferme: " ✦✶" },
+    { nom: "Dièses",           ouvre: "# ", ferme: " #" },
+    { nom: "Barres",           ouvre: "/// ", ferme: " ///" },
+    { nom: "Pluie",            ouvre: "⋆˚࿔ ", ferme: " ࿔˚⋆" },
+    { nom: "Ruban",            ouvre: "༺ ", ferme: " ༻" },
+    { nom: "Cœur bulle",       ouvre: "♡ ˖ ", ferme: " ˖ ♡" },
+    { nom: "Ailes",            ouvre: "⌁ ", ferme: " ⌁" },
+    { nom: "Mosaïque",         ouvre: "▚▞ ", ferme: " ▚▞" },
+    { nom: "Fragments",        ouvre: "꧁ ", ferme: " ꧂" },
+    { nom: "Pointes",          ouvre: "✵ ", ferme: " ✵" },
+    { nom: "Pyramide",         ouvre: "▲▼ ", ferme: " ▼▲" },
+    { nom: "Kawaii",           ouvre: "ʚ♡ɞ ", ferme: " ʚ♡ɞ" },
+    { nom: "Arcs",             ouvre: "⌒ ", ferme: " ⌒" },
+    { nom: "Vintage",          ouvre: "❧ ", ferme: " ❧" },
+    { nom: "Hédera",           ouvre: "☙ ", ferme: " ❦" },
+    { nom: "Sceau",            ouvre: "✠ ", ferme: " ✠" },
+    { nom: "Clés",             ouvre: "⚷ ", ferme: " ⚷" },
+    { nom: "Mouchetés",        ouvre: "· ·· ", ferme: " ·· ·" },
+    { nom: "Ondes",            ouvre: "⏜⏝ ", ferme: " ⏝⏜" },
+    { nom: "Carreaux",         ouvre: "▫▪ ", ferme: " ▪▫" },
+    { nom: "Alternance",       ouvre: "◦•◦ ", ferme: " ◦•◦" },
+  ];
+
+  function ornementer(texte, orn) {
+    if (!orn.ouvre && !orn.ferme) return texte;
+    return texte.split("\n").map(l => orn.ouvre + l + orn.ferme).join("\n");
+  }
+
+  /* ---------- ÉTAT ---------- */
+  const etat = { police: 0, ornement: 0 };
+  const saisie = document.getElementById("saisie");
+  const apercuTexte = document.getElementById("apercu-texte");
+  const copierBouton = document.getElementById("copier");
+  const etapePolice = document.getElementById("etape-police");
+  const etapeOrnement = document.getElementById("etape-ornement");
+
+  /* ---------- MENUS STYLISÉS ---------- */
+  // Exemple affiché dans chaque ligne du menu
+  function exemplePolice(p) {
+    return p.decor ? "Aa Bb" : appliquerPolice("Aa Bb", p);
+  }
+
+  function creerMenu(idMenu, liste, cle, exemple, surChoix) {
+    const menu = document.getElementById(idMenu);
+    const bouton = menu.querySelector(".menu-bouton");
+    const libelle = bouton.querySelector(".libelle");
+    const ul = menu.querySelector(".menu-liste");
+
+    function majLibelle() {
+      libelle.textContent = liste[etat[cle]].nom;
+    }
+
+    liste.forEach((item, i) => {
+      const li = document.createElement("li");
+      const ex = document.createElement("span");
+      ex.className = "exemple " + (item.decor || "");
+      ex.textContent = exemple(item);
+      const nom = document.createElement("span");
+      nom.className = "nom";
+      nom.textContent = item.nom;
+      li.append(ex, nom);
+      li.style.transitionDelay = `${i * 12}ms`;
+      if (i === etat[cle]) li.classList.add("actif");
+
+      li.addEventListener("click", () => {
+        etat[cle] = i;
+        ul.querySelectorAll("li").forEach(l => l.classList.remove("actif"));
+        li.classList.add("actif");
+        majLibelle();
+        fermer();
+        surChoix();
+      });
+      ul.appendChild(li);
+    });
+
+    function fermer() { menu.classList.remove("ouvert"); }
+
+    bouton.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const ouvrir = !menu.classList.contains("ouvert");
+      document.querySelectorAll(".menu").forEach(m => m.classList.remove("ouvert"));
+      if (ouvrir) menu.classList.add("ouvert");
+    });
+
+    majLibelle();
+  }
+
+  document.addEventListener("click", () => {
+    document.querySelectorAll(".menu").forEach(m => m.classList.remove("ouvert"));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") document.querySelectorAll(".menu").forEach(m => m.classList.remove("ouvert"));
+  });
+
+  /* ---------- AFFICHAGE ---------- */
+  function texteSaisi() {
+    return saisie.value.trim();
+  }
+
+  function majApercu() {
+    const texte = texteSaisi();
+    const p = POLICES[etat.police];
+    const o = ORNEMENTS[etat.ornement];
+
+    apercuTexte.classList.add("change");
+    setTimeout(() => {
+      apercuTexte.className = "apercu-texte " + (p.decor || "");
+      apercuTexte.textContent = texte
+        ? ornementer(p.decor ? texte : appliquerPolice(texte, p), o)
+        : "Ton texte apparaîtra ici";
+      apercuTexte.classList.remove("change");
+    }, 150);
+
+    copierBouton.disabled = !texte;
+  }
+
+  function texteCopie() {
+    const texte = texteSaisi();
+    if (!texte) return "";
+    return ornementer(appliquerPolice(texte, POLICES[etat.police]), ORNEMENTS[etat.ornement]);
+  }
+
+  // Les étapes 2 et 3 n'apparaissent qu'une fois le texte saisi
+  function majEtapes() {
+    const present = texteSaisi().length > 0;
+    etapePolice.classList.toggle("masquee", !present);
+    etapeOrnement.classList.toggle("masquee", !present);
+  }
+
+  copierBouton.addEventListener("click", () => {
+    const t = texteCopie();
+    if (!t) return;
+    navigator.clipboard.writeText(t).then(() => {
+      copierBouton.textContent = "Copié ✓";
+      copierBouton.classList.add("copie");
+      setTimeout(() => {
+        copierBouton.textContent = "Copier le texte";
+        copierBouton.classList.remove("copie");
+      }, 1500);
+    });
+  });
+
+  let minuterie = null;
+  saisie.addEventListener("input", () => {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => { majEtapes(); majApercu(); }, 120);
+  });
+
+  /* ---------- INITIALISATION ---------- */
+  creerMenu("menu-police", POLICES, "police", exemplePolice, majApercu);
+  creerMenu("menu-ornement", ORNEMENTS, "ornement", o => ornementer("Aa Bb", o), majApercu);
+
+  const progression = document.getElementById("progression");
+  window.addEventListener("scroll", () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progression.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+  }, { passive: true });
+
+  majEtapes();
+  majApercu();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js");
+  }
+</script>
+</body>
+</html>
